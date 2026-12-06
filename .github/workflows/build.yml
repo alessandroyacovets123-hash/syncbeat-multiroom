@@ -1,0 +1,39 @@
+name: Build SyncBeat MultiRoom (.ipa)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-ios-ipa:
+    name: Build SyncBeat MultiRoom (.ipa)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -o SyncBeatMultiRoom_iOS.zip
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode Project
+        run: xcodegen generate
+      - name: Build Unsigned .app
+        run: |
+          xcodebuild clean build \
+            -project SyncBeatMultiRoom.xcodeproj \
+            -scheme SyncBeatMultiRoom \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Package into .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/SyncBeatMultiRoom.app Payload/
+          zip -r SyncBeatMultiRoom.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SyncBeatMultiRoom-IPA
+          path: SyncBeatMultiRoom.ipa
